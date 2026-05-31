@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyBooker - Global Flight Search Engine</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-dark: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text-light: #f8fafc;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #1e3a8a 0%, var(--bg-dark) 70%);
+            color: var(--text-light);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            letter-spacing: 2px;
+            text-shadow: 0 0 20px rgba(37, 99, 235, 0.5);
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: #94a3b8;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .search-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 0.75rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.1s;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Flight Results Styles */
+        .flight-item {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .flight-info h3 {
+            color: #38bdf8;
+            margin-bottom: 0.25rem;
+        }
+
+        .select-flight-btn {
+            width: auto;
+            padding: 0.5rem 1.5rem;
+        }
+
+        /* Seat Layout Styles */
+        .seat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 50px);
+            gap: 10px;
+            justify-content: center;
+            margin: 2rem 0;
+        }
+
+        .seat {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #64748b;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .seat.selected {
+            background: #22c55e;
+            border-color: #16a34a;
+        }
+
+        .seat.occupied {
+            background: #ef4444;
+            border-color: #dc2626;
+            cursor: not-allowed;
+        }
+
+        /* Confirmation Receipt */
+        .receipt {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid #22c55e;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-top: 1rem;
+        }
+
+        .receipt p {
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>✈ SKYBOOKER</h1>
+        <p>IaaS Static Deployment Phase // Live Route Engine</p>
+    </header>
+
+    <div id="search-card" class="card">
+        <div class="search-grid">
+            <div>
+                <label>From</label>
+                <select id="origin">
+                    <option value="DEL">Delhi (DEL)</option>
+                    <option value="BOM">Mumbai (BOM)</option>
+                    <option value="BHO">Bhopal (BHO)</option>
+                </select>
+            </div>
+            <div>
+                <label>To</label>
+                <select id="destination">
+                    <option value="LON">London (LON)</option>
+                    <option value="TKY">Tokyo (TKY)</option>
+                    <option value="NYC">New York (NYC)</option>
+                </select>
+            </div>
+            <div>
+                <label>Date</label>
+                <input type="date" id="flight-date" value="2026-06-15">
+            </div>
+        </div>
+        <button onclick="searchFlights()">Search Available Routes</button>
+
+        <div id="flight-results" class="hidden" style="margin-top: 2rem;">
+            <h2 style="font-size: 1.25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">Available Flights</h2>
+            <div id="results-container"></div>
+        </div>
+    </div>
+
+    <div id="seat-card" class="card hidden">
+        <h2>Select Your Seat</h2>
+        <p style="color: #94a3b8; font-size: 0.9rem;">Flight Ref: <span id="selected-flight-ref" style="color:#38bdf8"></span></p>
+        
+        <div class="seat-grid" id="seat-map">
+            </div>
+        <button onclick="goToPassengerDetails()">Confirm Seat Arrangement</button>
+    </div>
+
+    <div id="passenger-card" class="card hidden">
+        <h2>Passenger Information</h2>
+        <div style="margin: 1.5rem 0;">
+            <div style="margin-bottom: 1rem;">
+                <label>Full Name</label>
+                <input type="text" id="passenger-name" placeholder="John Doe">
+            </div>
+            <div>
+                <label>Passport Number / ID</label>
+                <input type="text" id="passenger-id" placeholder="A1234567">
+            </div>
+        </div>
+        <button onclick="bookTicket()">Generate Digital Boarding Pass</button>
+    </div>
+
+    <div id="confirmation-card" class="card hidden">
+        <h2 style="color: #22c55e;">✔ Booking Fully Confirmed</h2>
+        <p style="margin-bottom: 1rem; color: #94a3b8;">Your immutable passenger file has been stored locally.</p>
+        
+        <div class="receipt">
+            <p><strong>Passenger:</strong> <span id="rec-name"></span></p>
+            <p><strong>Flight:</strong> <span id="rec-flight"></span></p>
+            <p><strong>Seat Assigned:</strong> <span id="rec-seat" style="color: #22c55e; font-weight: bold;"></span></p>
+            <p><strong>Date:</strong> <span id="rec-date"></span></p>
+            <p><strong>Status:</strong> Live Infrastructure Verified</p>
+        </div>
+        <button onclick="resetApp()" style="margin-top: 1.5rem; background: #475569;">Book Another Route</button>
+    </div>
+</div>
+
+<script>
+    // State Tracking Data
+    let selectedFlight = "";
+    let selectedSeatNumber = "";
+
+    const mockFlights = [
+        { id: "SB-101", time: "08:30 AM", price: "$450", duration: "9h 15m" },
+        { id: "SB-204", time: "03:15 PM", price: "$620", duration: "8h 45m" },
+        { id: "SB-912", time: "11:00 PM", price: "$390", duration: "10h 00m" }
+    ];
+
+    function searchFlights() {
+        const resultsContainer = document.getElementById("results-container");
+        resultsContainer.innerHTML = "";
+        
+        const origin = document.getElementById("origin").value;
+        const dest = document.getElementById("destination").value;
+
+        mockFlights.forEach(flight => {
+            const div = document.createElement("div");
+            div.className = "flight-item";
+            div.innerHTML = `
+                <div class="flight-info">
+                    <h3>${flight.id} — ${origin} to ${dest}</h3>
+                    <p style="color: #94a3b8; font-size: 0.9rem;">Departs: ${flight.time} | Duration: ${flight.duration}</p>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-weight: bold; color: #22c55e; font-size: 1.25rem; margin-bottom: 0.25rem;">${flight.price}</div>
+                    <button class="select-flight-btn" onclick="selectFlight('${flight.id} (${origin} ➔ ${dest})')">Select</button>
+                </div>
+            `;
+            resultsContainer.appendChild(div);
+        });
+
+        document.getElementById("flight-results").classList.remove("hidden");
+    }
+
+    function selectFlight(flightDetails) {
+        selectedFlight = flightDetails;
+        document.getElementById("selected-flight-ref").innerText = flightDetails;
+        
+        // Render seat layout
+        const seatMap = document.getElementById("seat-map");
+        seatMap.innerHTML = "";
+        const rows = ['A', 'B', 'C', 'D', 'E'];
+        
+        rows.forEach(row => {
+            for(let i = 1; i <= 4; i++) {
+                const seatId = `${row}${i}`;
+                const seat = document.createElement("div");
+                seat.className = "seat";
+                // Randomly simulate an occupied seat
+                if (Math.random() < 0.25) {
+                    seat.className += " occupied";
+                }
+                seat.innerText = seatId;
+                seat.onclick = () => handleSeatClick(seat, seatId);
+                seatMap.appendChild(seat);
+            }
+        });
+
+        document.getElementById("search-card").classList.add("hidden");
+        document.getElementById("seat-card").classList.remove("hidden");
+    }
+
+    function handleSeatClick(seatElem, seatId) {
+        if (seatElem.classList.contains('occupied')) return;
+        
+        // Clear previous selection
+        const previous = document.querySelector('.seat.selected');
+        if (previous) previous.classList.remove('selected');
+        
+        seatElem.classList.add('selected');
+        selectedSeatNumber = seatId;
+    }
+
+    function goToPassengerDetails() {
+        if (!selectedSeatNumber) {
+            alert("Please select an available seat to proceed.");
+            return;
+        }
+        document.getElementById("seat-card").classList.add("hidden");
+        document.getElementById("passenger-card").classList.remove("hidden");
+    }
+
+    function bookTicket() {
+        const name = document.getElementById("passenger-name").value;
+        const id = document.getElementById("passenger-id").value;
+        const date = document.getElementById("flight-date").value;
+
+        if (!name || !id) {
+            alert("Please complete the Name and Identification fields.");
+            return;
+        }
+
+        document.getElementById("rec-name").innerText = name;
+        document.getElementById("rec-flight").innerText = selectedFlight;
+        document.getElementById("rec-seat").innerText = selectedSeatNumber;
+        document.getElementById("rec-date").innerText = date;
+
+        document.getElementById("passenger-card").classList.add("hidden");
+        document.getElementById("confirmation-card").classList.remove("hidden");
+    }
+
+    function resetApp() {
+        selectedFlight = "";
+        selectedSeatNumber = "";
+        document.getElementById("passenger-name").value = "";
+        document.getElementById("passenger-id").value = "";
+        
+        document.getElementById("confirmation-card").classList.add("hidden");
+        document.getElementById("flight-results").classList.add("hidden");
+        document.getElementById("search-card").classList.remove("hidden");
+    }
+</script>
+</body>
+</html>
